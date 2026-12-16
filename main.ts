@@ -61,14 +61,19 @@ function redactEmails(s) {
   return parts.join('');
 }
 
-const name = readdirSync('/input')[0];
+// The harness may hand the directories over as MAKEFUN_INPUT_DIR /
+// MAKEFUN_OUTPUT_DIR (grade-local's process driver); a container sets
+// them to /input and /output, which are also the fallbacks.
+const inDir = process.env.MAKEFUN_INPUT_DIR || '/input';
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
+const name = readdirSync(inDir)[0];
 const text = redactEmails(
-    readFileSync('/input/' + name, 'latin1').replace(/(?:sk|pk|mfk)_[-\w]{12,}/g, '[KEY]'))
+    readFileSync(inDir + '/' + name, 'latin1').replace(/(?:sk|pk|mfk)_[-\w]{12,}/g, '[KEY]'))
   .replace(/\b\d\d\d\d[- ]?\d\d\d\d[- ]?\d\d\d\d[- ]?\d\d\d\d\b/g, '[CARD]');
-const out = '/output/' + (name.endsWith('.in') ? name.slice(0, -3) + '.out' : name + '.out');
+const out = outDir + '/' + (name.endsWith('.in') ? name.slice(0, -3) + '.out' : name + '.out');
 try {
   writeFileSync(out, text, 'latin1');
 } catch {
-  mkdirSync('/output', { recursive: true });
+  mkdirSync(outDir, { recursive: true });
   writeFileSync(out, text, 'latin1');
 }
